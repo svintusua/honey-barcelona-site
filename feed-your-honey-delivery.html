@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>FeedYourHoney · Delivery calculator</title>
+<script id="delivery-config">
+// EDIT DELIVERY PRICES HERE (€). Aliases match municipality names returned by OSM.
+const DELIVERY_CONFIG = {
+  zones: [
+    {name: 'Barcelona', price: 15, aliases: ['Barcelona']},
+    {name: 'L’Hospitalet', price: 20, aliases: ["L’Hospitalet de Llobregat", "Hospitalet de Llobregat", "L’Hospitalet"]},
+    {name: 'Badalona', price: 20, aliases: ['Badalona']},
+    {name: 'Santa Coloma', price: 20, aliases: ['Santa Coloma de Gramenet', 'Santa Coloma']},
+    {name: 'Cornellà', price: 25, aliases: ['Cornellà de Llobregat', 'Cornellà']},
+    {name: 'El Prat', price: 25, aliases: ['El Prat de Llobregat', 'El Prat']},
+    {name: 'Sant Cugat', price: 25, aliases: ['Sant Cugat del Vallès', 'Sant Cugat']},
+    {name: 'Gavà', price: 25, aliases: ['Gavà']},
+    {name: 'Castelldefels', price: 30, aliases: ['Castelldefels']},
+    {name: 'Sabadell', price: 30, aliases: ['Sabadell']}
+  ],
+  center: [41.3874, 2.1686],
+  zoom: 11,
+  // Replace with your own compatible provider when scaling to many visitors.
+  geocoder: 'https://nominatim.openstreetmap.org',
+  tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+};
+</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#243d32;--muted:#718077;--cream:#f8f7f2;--honey:#f6c958;--line:#e4e7de}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif}header{max-width:1440px;margin:auto;padding:25px 36px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-size:22px;font-weight:800;letter-spacing:-1px}.brand span{color:#a97913}.tag{font-size:11px;text-transform:uppercase;letter-spacing:2px}main{max-width:1440px;margin:auto;padding:36px;display:grid;grid-template-columns:380px minmax(0,1fr);gap:32px}.eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;text-transform:uppercase;color:#8b712c}h1{font-size:42px;line-height:1.08;letter-spacing:-2px;margin:14px 0}p{font-size:14px;line-height:1.6;color:var(--muted)}label{display:block;font-size:13px;font-weight:650;margin:26px 0 9px}.search{display:flex;background:white;border:1px solid #bdc7bc;border-radius:13px;padding:5px;gap:5px}input{min-width:0;width:100%;padding:12px 8px;border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink)}button{cursor:pointer;font:inherit}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b88720;outline-offset:3px}.search button{border:0;border-radius:9px;background:var(--ink);color:white;padding:0 15px;font-size:13px}.hint{font-size:12px;margin:9px 0 20px}.result{background:white;border:1px solid var(--line);border-radius:20px;padding:24px;min-height:208px}.status{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#788679}.price{font-size:56px;letter-spacing:-3px;margin:8px 0;font-weight:750;line-height:1.1}.price.message{font-size:25px;letter-spacing:-.7px;line-height:1.2}.place{font-size:14px;font-weight:650;margin-top:12px}.address{font-size:12px;color:var(--muted);line-height:1.5;margin-top:7px;overflow-wrap:anywhere}details{margin-top:22px}summary{font-size:13px;font-weight:650;cursor:pointer;padding:10px 0}.rates{margin-top:6px}.rate{display:flex;justify-content:space-between;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line)}.rate.active{font-weight:750;color:#946700}.map-shell{position:relative;min-height:640px;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:#e7ecdf}#map{height:100%;min-height:640px;z-index:0}.map-note{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:500;background:white;padding:12px 18px;border-radius:30px;font-size:12px;box-shadow:0 3px 15px #243d3215;white-space:nowrap;pointer-events:none}.reset{position:absolute;bottom:30px;right:14px;z-index:500;background:white;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:12px}.results{list-style:none;margin:8px 0;padding:0;max-height:245px;overflow:auto}.results button{width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;line-height:1.5;margin-bottom:5px;color:var(--ink)}.results button:hover{background:#fff3ce}footer{max-width:1440px;margin:auto;padding:0 36px 24px;display:flex;justify-content:space-between;gap:15px;font-size:11px;color:var(--muted)}a{color:inherit}.pin{width:24px;height:24px;border:5px solid white;border-radius:50%;background:#dca92e;box-shadow:0 0 0 2px #243d32,0 4px 12px #0003}.leaflet-container{font-family:inherit}.map-error{padding:90px 25px;color:var(--ink)}@media(max-width:850px){main{grid-template-columns:1fr;padding:24px 20px;gap:24px}header{padding:20px}.tag{letter-spacing:1px;font-size:9px}h1{font-size:36px}.map-shell,#map{min-height:430px;height:430px}footer{padding:0 20px 24px;flex-direction:column}.map-note{font-size:10px}details{margin-top:12px}}
+
+.editor{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:8px 16px;background:white}.editor-row{display:grid;grid-template-columns:1fr 88px;gap:10px;align-items:center;margin:8px 0}.editor-row label{margin:0;font-size:12px}.editor-row input{border:1px solid var(--line);border-radius:8px;padding:8px}.editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.editor-actions button{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--ink);color:white;font-size:12px}.editor-actions button.secondary{background:white;color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="brand">FeedYour<span>Honey</span><span aria-hidden="true"> ✳</span></div><div class="tag">Barcelona & beyond</div></header>
+<main>
+<section aria-labelledby="title"><div class="eyebrow">Доставка до ваших дверей</div><h1 id="title">Ваша адреса.<br>Наша доставка.</h1><p>Дізнайтеся вартість доставки в Барселоні<br>та сусідніх містах за кілька секунд.</p>
+<form id="search-form"><label for="address-input">Куди доставити?</label><div class="search"><input id="address-input" placeholder="Вулиця, номер будинку, місто" autocomplete="street-address" required maxlength="250"><button type="submit">Знайти</button></div></form>
+<p class="hint">Введіть адресу або натисніть на потрібне місце на карті.</p><ul id="results" class="results" aria-label="Знайдені адреси"></ul>
+<div class="result" role="status" aria-live="polite" aria-atomic="true"><div id="status" class="status">Вартість доставки</div><div id="price" class="price">—</div><div id="place" class="place">Оберіть адресу</div><div id="detail" class="address">Тариф визначається за муніципалітетом адреси.</div></div>
+<details><summary>Усі міста й тарифи · EUR</summary><div id="rates" class="rates"></div></details>
+<details class="editor"><summary>⚙ Змінити тарифи для всіх</summary><p class="hint">Відкрийте файл цін у GitHub, змініть суми та натисніть Commit changes. Після оновлення GitHub Pages нові ціни стануть доступні всім. Для редагування потрібен доступ до репозиторію.</p><p><a href="https://github.com/svintusua/honey-barcelona-site/edit/main/prices.json" target="_blank" rel="noopener">Редагувати ціни в GitHub ↗</a></p><p class="hint" id="prices-status" role="status">Завантажуємо актуальні тарифи…</p></details>
+</section>
+<section class="map-shell" aria-label="Карта доставки"><div class="map-note">✳ Натисніть на карту, щоб розрахувати доставку</div><div id="map"></div><button class="reset" id="reset" type="button">↗ До Барселони</button></section>
+</main>
+<footer><span>FeedYourHoney · Delivery calculator</span><span>Пошук: <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> · Дані © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’'`ʼ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+// Never use province/county as a city: the province of Barcelona includes unsupported municipalities.
+function identifyZone(address = {}) {
+  if (address.country_code !== 'es') return null;
+  const city = address.city || address.town || address.village || address.municipality || '';
+  const cleaned = normalize(city).replace(/^(municipi de|municipio de) /, '');
+  return DELIVERY_CONFIG.zones.find(zone => [zone.name, ...zone.aliases].some(alias => normalize(alias) === cleaned)) || null;
+}
+const euros = value => new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(value).replace('.00','');
+DELIVERY_CONFIG.zones.forEach(zone => {const row = document.createElement('div');row.className='rate';const name=document.createElement('span'),price=document.createElement('span');name.textContent=zone.name;price.textContent=euros(zone.price);row.append(name,price);$('rates').append(row);});
+let currentAddress=null;
+let map, marker, revision=0, lastRequest=0, queue=Promise.resolve();
+const cache=new Map();
+function render(status, price, place, detail, zone=null) {
+  $('status').textContent=status;$('price').textContent=price;$('price').classList.toggle('message',price.length>12);$('place').textContent=place;$('detail').textContent=detail;
+  [...$('rates').children].forEach((row,index)=>row.classList.toggle('active',DELIVERY_CONFIG.zones[index]===zone));
+}
+function loading(){currentAddress=null;render('Перевіряємо адресу…','—','Визначаємо муніципалітет','Зачекайте кілька секунд.');}
+function fail(){render('Не вдалося перевірити','—','Спробуйте ще раз','Перевірте інтернет-з’єднання. Сервіс пошуку може бути тимчасово недоступний.');}
+// Serial queue + cache: no autocomplete and at most one request per 1.1 seconds in this page.
+function geocode(path, params, token) {
+  const url=DELIVERY_CONFIG.geocoder.replace(/\/$/,'')+'/'+path+'?'+new URLSearchParams({format:'jsonv2',addressdetails:'1','accept-language':'ca,es,en',...params});
+  const job=queue.then(async()=>{
+    if(token!==revision)return null;
+    if(cache.has(url))return cache.get(url);
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,1100-(Date.now()-lastRequest))));
+    if(token!==revision)return null;
+    lastRequest=Date.now();const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
+    try {const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error('Geocoder unavailable');const data=await response.json();if(data.error)throw new Error(data.error);cache.set(url,data);return data;}finally{clearTimeout(timeout);}
+  });queue=job.catch(()=>{});return job;
+}
+function showQuote(data){currentAddress=data;const a=data.address||{},zone=identifyZone(a);const city=a.city||a.town||a.village||a.municipality||'Муніципалітет не визначено';render(zone?'Доставка у вашу зону':'Індивідуальний розрахунок',zone?euros(zone.price):'Contact us for delivery price',zone?zone.name:city,data.display_name||'',zone);}
+function setPin(lat,lon){if(!map)return;if(marker)marker.setLatLng([lat,lon]);else marker=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);}
+async function selectPoint(lat,lon){if(!pricesReady){render("Тарифи недоступні","—","Зачекайте або оновіть сторінку","Потрібно завантажити актуальні ціни.");return;}const token=++revision;$('results').replaceChildren();setPin(lat,lon);loading();try{const data=await geocode('reverse',{lat,lon,zoom:18},token);if(token!==revision||!data)return;showQuote(data);}catch(error){if(token===revision)fail();}}
+$('search-form').addEventListener('submit',async event=>{event.preventDefault();if(!pricesReady){render('Тарифи недоступні','—','Зачекайте або оновіть сторінку','Потрібно завантажити актуальні ціни.');return;}const query=$('address-input').value.trim();if(!query)return;const token=++revision;$('results').replaceChildren();loading();try{const data=await geocode('search',{q:query,countrycodes:'es',limit:5,viewbox:'1.80,41.75,2.50,41.20',bounded:0},token);if(token!==revision||!data)return;if(!data.length){render('Адресу не знайдено','—','Уточніть адресу','Додайте назву міста й номер будинку або оберіть точку на карті.');return;}render('Знайдено адреси','—','Оберіть потрібний результат','Перевірте місто та вулицю в списку вище.');data.forEach(item=>{const li=document.createElement('li'),button=document.createElement('button');button.type='button';button.textContent=item.display_name;button.addEventListener('click',()=>{if(map)map.setView([+item.lat,+item.lon],16);selectPoint(+item.lat,+item.lon);});li.append(button);$('results').append(li);});}catch(error){if(token===revision)fail();}});
+
+let pricesReady=false;
+async function loadSharedPrices(){
+ try{
+  const response=await fetch('./prices.json',{cache:'no-cache'});
+  if(!response.ok)throw new Error('Prices unavailable');
+  const prices=await response.json();
+  if(!DELIVERY_CONFIG.zones.every(zone=>Object.hasOwn(prices,zone.name)&&typeof prices[zone.name]==='number'&&Number.isFinite(prices[zone.name])&&prices[zone.name]>=0&&prices[zone.name]<=10000))throw new Error('Invalid prices');
+  DELIVERY_CONFIG.zones.forEach((zone,index)=>{zone.price=prices[zone.name];$('rates').children[index].lastChild.textContent=euros(zone.price);});
+  pricesReady=true;
+  $('prices-status').textContent='Спільні тарифи завантажено. Оновіть сторінку після зміни цін у GitHub.';
+ }catch(error){$('prices-status').textContent='Не вдалося завантажити тарифи. Оновіть сторінку, щоб спробувати ще раз.';render('Тарифи недоступні','—','Не вдалося отримати ціни','Оновіть сторінку або зверніться до менеджера.');}
+}
+if(location.protocol!=='file:')loadSharedPrices();
+if(location.protocol === 'file:'){
+ $('map').textContent='Для роботи карти відкрийте калькулятор через вебсервер (HTTP або HTTPS). Відкриття HTML подвійним кліком не підтримується сервісом карти.';
+ $('map').classList.add('map-error');
+ document.querySelector('.map-note').hidden=true;
+ $('reset').disabled=true;
+ $('address-input').disabled=true;
+ document.querySelector('#search-form button').disabled=true;
+ render('Потрібен вебсервер','—','Відкрийте вебверсію','Розмістіть цей HTML на HTTPS-хостингу або відкрийте через локальний вебсервер.');
+}else if(typeof L!=='undefined'){
+ map=L.map('map').setView(DELIVERY_CONFIG.center,DELIVERY_CONFIG.zoom);
+ L.tileLayer(DELIVERY_CONFIG.tiles,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+ map.on('click',event=>selectPoint(event.latlng.lat,event.latlng.lng));
+ $('reset').addEventListener('click',()=>map.setView(DELIVERY_CONFIG.center,DELIVERY_CONFIG.zoom));
+}else{$('map').textContent='Карта не завантажилася. Перевірте інтернет-з’єднання та оновіть сторінку.';$('map').classList.add('map-error');$('reset').disabled=true;}
+</script>
+<!--
+Single-file app; internet is required for Leaflet, map tiles, and address lookup.
+For public use, serve over HTTPS so the browser sends an identifying Referer.
+Nominatim public service policy: https://operations.osmfoundation.org/policies/nominatim/
+The public service limit is shared by the application, not just an individual visitor.
+For higher traffic use a hosted geocoder/proxy with application-wide throttling and caching.
+Municipalities come from OSM address data, not nearest-city distance. Border precision
+and address availability depend on OSM; no invented circular tariff boundaries are used.
+-->
+</body>
+</html>
